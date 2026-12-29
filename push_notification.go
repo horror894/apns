@@ -107,8 +107,9 @@ func (pn *PushNotification) AddPayload(p *Payload) {
 	// badge but doesn't stop the notification from going
 	// through successfully.)
 	//
-	// Still a hack though :)
-	if p.Badge == 0 {
+	// A silent background update must omit the badge entirely.
+	silent := p.ContentAvailable == 1 && p.Alert == nil && p.Sound == ""
+	if p.Badge == 0 && !silent {
 		p.Badge = -1
 	}
 	pn.Set("aps", p)

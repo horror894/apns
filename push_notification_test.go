@@ -110,3 +110,35 @@ func TestZeroBadgeChangesToNegativeOne(t *testing.T) {
 		t.Error("expected 0 badge value to be converted to -1; got", payload.Badge)
 	}
 }
+
+func TestSilentPayloadOmitsBadge(t *testing.T) {
+	payload := &Payload{ContentAvailable: 1}
+	pn := NewPushNotification()
+	pn.AddPayload(payload)
+	got, err := pn.PayloadString()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != `{"aps":{"content-available":1}}` {
+		t.Errorf("unexpected silent payload: %s", got)
+	}
+	if payload.Badge != 0 {
+		t.Errorf("AddPayload changed the badge to %d", payload.Badge)
+	}
+}
+
+func TestContentAvailableWithBadge(t *testing.T) {
+	for _, tt := range []struct {
+		payload Payload
+		want    int
+	}{
+		{Payload{ContentAvailable: 1, Badge: 5}, 5},
+		{Payload{ContentAvailable: 1, Alert: "hello"}, -1},
+		{Payload{ContentAvailable: 1, Sound: "default"}, -1},
+	} {
+		NewPushNotification().AddPayload(&tt.payload)
+		if tt.payload.Badge != tt.want {
+			t.Errorf("got badge %d, want %d", tt.payload.Badge, tt.want)
+		}
+	}
+}
